@@ -8,6 +8,7 @@ Cách làm: xuất phát từ H0, mỗi bước đi tới lỗ chưa khoan gần
 
 Ưu: rất đơn giản, rất nhanh, chạy tốt với hàng nghìn lỗ.
 Nhược: chỉ nhìn một bước trước mắt nên hay để lại đoạn quay về rất dài hoặc đường cắt chéo. Trong các bộ đã chạy, gap từ khoảng 14% đến 28%.
+
 2. 2-opt (cải tiến cục bộ)
 
 Cách làm: lấy đường của NN, thử đảo ngược từng đoạn T[i..j]. Đường ngắn hơn thì giữ lại. Lặp đến khi một lượt không còn cải thiện.
@@ -18,6 +19,7 @@ Có thể giảm còn O(n²) mỗi lượt bằng cách chỉ so 2 cạnh bị b
 
 Ưu: cải thiện NN rõ rệt, gỡ được các chỗ cắt chéo, vẫn nhanh (n = 200 mất khoảng 1 giây trên máy chạy thử).
 Nhược: không bảo đảm tối ưu vì có thể kẹt ở cực tiểu cục bộ. Kết quả phụ thuộc vào đường ban đầu.
+
 3. Held–Karp (quy hoạch động)
 
 Cách làm: tính đường ngắn nhất từ H0 qua tập lỗ S và kết thúc ở j, đi từ tập nhỏ đến tập lớn:
