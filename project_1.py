@@ -1,19 +1,11 @@
-"""Mini-project Toi uu duong di khoan PCB: Nearest Neighbor, 2-opt, Held-Karp."""
-import math
 import random
 import time
-from itertools import combinations
-
 import matplotlib.pyplot as plt
 import numpy as np
-
-
-# ===================== DU LIEU =====================
 ids = ["H0", "H1", "H2", "H3", "H4", "H5", "H6", "H7",
        "H8", "H9", "H10", "H11", "H12", "H13", "H14"]
 xs = [0, 12, 25, 38, 50, 8, 62, 75, 30, 88, 55, 95, 18, 70, 42]
 ys = [0, 45, 10, 52, 28, 70, 64, 15, 85, 48, 90, 80, 30, 40, 70]
-
 
 def make_instance(n, seed=2026):
     """Sinh bo mach n lo. Tra ve (xs, ys); lo 0 la goc (0, 0)."""
@@ -28,8 +20,6 @@ def make_instance(n, seed=2026):
             ys.append(p[1])
     return xs, ys
 
-
-# ===================== HAM PHU =====================
 def distance_matrix(xs, ys):
     """D[i][j] = khoang cach Euclid giua lo i va lo j."""
     x = np.array(xs, dtype=float)
@@ -37,14 +27,8 @@ def distance_matrix(xs, ys):
     D = np.sqrt((x[:, None] - x[None, :]) ** 2 + (y[:, None] - y[None, :]) ** 2)
     return D.tolist()  # list Python truy cap tung phan tu nhanh hon mang NumPy
 
-
 def tour_length(tour, D):
-    """Do dai hanh trinh, TINH CA doan quay ve diem dau."""
-    total = 0.0
-    for i in range(len(tour)):
-        total += D[tour[i]][tour[(i + 1) % len(tour)]]
-    return total
-
+    return sum(D[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
 # ===================== 1. NEAREST NEIGHBOR =====================
 def nearest_neighbor(D, s=0):
@@ -57,7 +41,6 @@ def nearest_neighbor(D, s=0):
         unvisited.remove(nxt)
         cur = nxt
     return tour
-
 
 # ===================== 2. 2-OPT =====================
 def two_opt(tour, D):
@@ -76,7 +59,6 @@ def two_opt(tour, D):
                     improved = True
     return T
 
-
 # ===================== 3. HELD-KARP =====================
 def held_karp(D):
     n = len(D)
@@ -87,10 +69,10 @@ def held_karp(D):
         P[(1 << j, j)] = 0
 
     for size in range(2, n):
-        for subset in combinations(range(1, n), size):
-            S = 0
-            for j in subset:
-                S |= 1 << j
+        for S in range(0, 1 << n, 2):      # so chan: tap khong chua H0
+            if bin(S).count("1") != size:  # chi lay tap co dung size lo
+                continue
+            subset = [j for j in range(1, n) if S & (1 << j)]
             for j in subset:
                 R = S & ~(1 << j)          # R = S \ {j}
                 best, best_k = float("inf"), None
@@ -116,7 +98,6 @@ def held_karp(D):
     tour.reverse()
     return tour, L_star
 
-
 # ===================== VE HINH =====================
 def plot_tour(ax, xs, ys, tour, title):
     closed = tour + [tour[0]]  # noi lai diem dau de khep kin
@@ -128,14 +109,12 @@ def plot_tour(ax, xs, ys, tour, title):
     ax.set_aspect("equal")
     ax.legend(loc="lower right")
 
-
 # ===================== CHAY VA DO THOI GIAN =====================
 def timed(func, *args):
     """Tra ve (ket qua, thoi gian chay tinh bang giay)."""
     start = time.perf_counter()
     result = func(*args)
     return result, time.perf_counter() - start
-
 
 def run(xs, ys, exact=True):
     """Tra ve {ten: (hanh trinh, do dai, thoi gian)}."""
@@ -149,7 +128,6 @@ def run(xs, ys, exact=True):
         (hk, L), t_hk = timed(held_karp, D)
         out["Held-Karp"] = (hk, L, t_hk)
     return out
-
 
 # ===================== BANG KET QUA =====================
 def print_table(table):
@@ -171,44 +149,34 @@ def print_table(table):
                   f"{gap_text:>7}  {sec:>12.5f}")
         print(line)
 
+main_result = run(xs, ys)
+print("=== BO CHINH 15 LO ===")
+for name, (tour, length, _) in main_result.items():
+    print(f"{name}: {length:.2f} mm")
+    print("  " + " -> ".join(ids[i] for i in tour + [0]))
 
-def main():
-    # (a) Bo chinh 15 lo
-    main_result = run(xs, ys)
-    print("=== BO CHINH 15 LO ===")
-    for name, (tour, length, _) in main_result.items():
-        print(f"{name}: {length:.2f} mm")
-        print("  " + " -> ".join(ids[i] for i in tour + [0]))
+# (b) Nhieu kich thuoc: Held-Karp chi chay khi n <= 18
+sizes = [10, 12, 14, 16, 18, 50, 100, 200]
+table = {n: run(*make_instance(n), exact=n <= 18) for n in sizes}
+print("\n=== BANG NHIEU KICH THUOC ===")
+print_table(table)
 
-    print("\n=== BANG BO CHINH ===")
-    print_table({15: main_result})
+# (c) Ve 3 hanh trinh cua bo chinh
+fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+for ax, (name, (tour, length, _)) in zip(axes, main_result.items()):
+    plot_tour(ax, xs, ys, tour, f"{name}: {length:.2f} mm")
+plt.tight_layout()
+plt.savefig("hanh_trinh.png", dpi=150)
 
-    # (b) Nhieu kich thuoc: Held-Karp chi chay khi n <= 18
-    sizes = [10, 12, 14, 16, 18, 50, 100, 200]
-    table = {n: run(*make_instance(n), exact=n <= 18) for n in sizes}
-    print("\n=== BANG NHIEU KICH THUOC ===")
-    print_table(table)
-
-    # (c) Ve 3 hanh trinh cua bo chinh
-    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
-    for ax, (name, (tour, length, _)) in zip(axes, main_result.items()):
-        plot_tour(ax, xs, ys, tour, f"{name}: {length:.2f} mm")
-    plt.tight_layout()
-    plt.savefig("hanh_trinh.png", dpi=150)
-
-    # (c) Ve bieu do thoi gian chay
-    plt.figure(figsize=(8, 5))
-    for name in ["NN", "2-opt", "Held-Karp"]:
-        ns = [n for n in sizes if name in table[n]]
-        plt.plot(ns, [table[n][name][2] for n in ns], "-o", label=name)
-    plt.yscale("log")
-    plt.xlabel("Số lỗ n")
-    plt.ylabel("Thời gian chạy (giây, thang log)")
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("thoi_gian.png", dpi=150)
-    plt.show()
-
-
-if __name__ == "__main__":
-    main()
+# (c) Ve bieu do thoi gian chay
+plt.figure(figsize=(8, 5))
+for name in ["NN", "2-opt", "Held-Karp"]:
+    ns = [n for n in sizes if name in table[n]]
+    plt.plot(ns, [table[n][name][2] for n in ns], "-o", label=name)
+plt.yscale("log")
+plt.xlabel("Số lỗ n")
+plt.ylabel("Thời gian chạy (giây, thang log)")
+plt.legend()
+plt.grid(True)
+plt.savefig("thoi_gian.png", dpi=150)
+plt.show()
